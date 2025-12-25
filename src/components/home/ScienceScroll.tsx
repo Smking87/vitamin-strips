@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
+import { motion, useScroll, useMotionValueEvent, useTransform } from 'framer-motion';
 import { Zap, Hexagon, Cpu, Check } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useLanguage } from '../../context/LanguageContext';
@@ -59,84 +59,82 @@ export function ScienceScroll() {
         }
     ];
 
-    const currentFeature = features[activeSection];
+
+    const imageScale = useTransform(scrollYProgress, [0, 0.25, 0.5, 0.75, 1], [1, 1.05, 1, 1.05, 1]);
+    const imageRotate = useTransform(scrollYProgress, [0, 0.25, 0.5, 0.75, 1], [0, 1, -1, 1, 0]);
 
     return (
-        <section ref={targetRef} className="relative h-[400vh] bg-surface">
+        <section ref={targetRef} className="relative h-[300vh] bg-surface">
             <div className="sticky top-0 h-screen flex items-center overflow-hidden">
-                <div className="container mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center h-full">
+                <div className="container mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center h-[80vh]">
 
-                    {/* Left Side: Dynamic Image */}
-                    <div className="hidden lg:flex justify-center items-center h-full relative p-8 order-2 lg:order-1">
-                        <div className="relative w-full max-w-md aspect-[9/16] rounded-3xl overflow-hidden shadow-2xl border border-black/5 bg-black">
-                            <motion.img
-                                key={activeSection}
-                                src={currentFeature.image}
-                                alt="Science Visualization"
-                                initial={{ opacity: 0, scale: 1.1 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ duration: 0.6 }}
-                                className="absolute inset-0 w-full h-full object-cover"
-                            />
-                            {/* Overlay Gradient */}
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none"></div>
-                        </div>
+                    {/* Left Side: Dynamic Image - Optimized opacity transition */}
+                    <div className="hidden lg:flex justify-center items-center h-full relative p-4 order-2 lg:order-1">
+                        <motion.div
+                            style={{ scale: imageScale, rotateZ: imageRotate }}
+                            className="relative w-full max-w-sm aspect-9/16 rounded-3xl overflow-hidden shadow-xl border border-black/5 bg-gray-100"
+                        >
+                            {features.map((feature, i) => (
+                                <img
+                                    key={i}
+                                    src={feature.image}
+                                    alt=""
+                                    className={cn(
+                                        "absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-in-out",
+                                        activeSection === i ? "opacity-100" : "opacity-0"
+                                    )}
+                                    loading="lazy"
+                                />
+                            ))}
+                            <div className="absolute inset-0 bg-linear-to-t from-black/40 to-transparent pointer-events-none"></div>
+                        </motion.div>
                     </div>
 
                     {/* Right Side: Vertical Stacked Cards */}
                     <div className="lg:col-span-1 z-10 flex flex-col justify-center h-full order-1 lg:order-2">
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8 }}
-                            className="mb-8"
-                        >
-                            <h3 className="text-4xl md:text-5xl font-black mb-4 leading-tight uppercase tracking-tight">
-                                {t.title} <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-400 to-gray-600">{t.titleHighlight}</span>
+                        <div className="mb-6">
+                            <h3 className="text-4xl md:text-5xl font-black mb-3 leading-tight uppercase tracking-tight">
+                                {t.title} <span className="text-gray-400">{t.titleHighlight}</span>
                             </h3>
                             <p className="text-lg text-gray-500 leading-relaxed font-medium max-w-lg">
                                 {t.description}
                             </p>
-                        </motion.div>
+                        </div>
 
-                        {/* Vertical Feature Cards */}
-                        <div className="space-y-4">
+                        {/* Vertical Feature Cards - Performance optimized transitions */}
+                        <div className="space-y-3">
                             {features.map((feature, i) => (
-                                <motion.div
+                                <div
                                     key={i}
-                                    initial={{ opacity: 0.4, x: 20 }}
-                                    animate={{
-                                        opacity: activeSection === i ? 1 : 0.4,
-                                        x: activeSection === i ? 0 : 20,
-                                        scale: activeSection === i ? 1 : 0.95
-                                    }}
-                                    transition={{ duration: 0.4 }}
+                                    onClick={() => setActiveSection(i)}
                                     className={cn(
-                                        "p-6 rounded-2xl border transition-all cursor-pointer",
+                                        "p-5 rounded-2xl border transition-all duration-300 cursor-pointer",
                                         activeSection === i
-                                            ? "bg-white shadow-lg border-black/10"
-                                            : "bg-white/50 border-transparent"
+                                            ? "bg-white shadow-md border-black/10 translate-x-1"
+                                            : "bg-white/40 border-transparent opacity-50 hover:opacity-70"
                                     )}
                                 >
                                     <div className="flex items-start gap-4">
                                         <div className={cn(
-                                            "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+                                            "w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors",
                                             activeSection === i ? feature.bgColor : "bg-gray-100",
                                             feature.color
                                         )}>
-                                            <feature.icon className="w-6 h-6" strokeWidth={2} />
+                                            <feature.icon className="w-5 h-5" strokeWidth={2.5} />
                                         </div>
                                         <div>
-                                            <h4 className="text-xl font-bold mb-1">{feature.title}</h4>
-                                            <p className={cn(
-                                                "text-gray-500 text-sm leading-relaxed transition-all",
-                                                activeSection === i ? "opacity-100 max-h-20" : "opacity-0 max-h-0 overflow-hidden"
+                                            <h4 className="text-lg font-bold mb-0.5">{feature.title}</h4>
+                                            <div className={cn(
+                                                "overflow-hidden transition-all duration-500",
+                                                activeSection === i ? "max-h-20 opacity-100 mt-1" : "max-h-0 opacity-0"
                                             )}>
-                                                {feature.desc}
-                                            </p>
+                                                <p className="text-gray-500 text-sm leading-relaxed">
+                                                    {feature.desc}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
-                                </motion.div>
+                                </div>
                             ))}
                         </div>
                     </div>

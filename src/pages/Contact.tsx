@@ -21,7 +21,7 @@ export function Contact() {
                 <div className="container mx-auto max-w-6xl">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-12 bg-surface rounded-[3rem] overflow-hidden border border-white/5">
                         {/* Contact Info */}
-                        <div className="p-12 md:p-16 bg-gradient-to-br from-primary/10 to-purple-900/10">
+                        <div className="p-12 md:p-16 bg-linear-to-br from-primary/10 to-purple-900/10">
                             <motion.h1
                                 initial={{ opacity: 0, x: 20 }}
                                 animate={{ opacity: 1, x: 0 }}

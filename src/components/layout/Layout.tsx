@@ -16,7 +16,7 @@ export function Layout({ children }: LayoutProps) {
             <Navbar />
             <CartDrawer />
             <WhatsAppButton />
-            <main className="flex-grow pt-24">
+            <main className="grow pt-24">
                 {children}
             </main>
             <Footer />

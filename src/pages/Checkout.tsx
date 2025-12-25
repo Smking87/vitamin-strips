@@ -1,23 +1,89 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { useOrder } from '../context/OrderContext';
 import { Button } from '../components/ui/Button';
-import { CreditCard, Wallet, Lock, CheckCircle, Smartphone } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { CreditCard, Wallet, Lock, Smartphone, Loader2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { PageWrapper } from '../components/layout/PageWrapper';
+import { SEOHead } from '../components/seo/SEOHead';
 import { useLanguage } from '../context/LanguageContext';
 import { translations } from '../translations';
+import { validateCustomerInfo } from '../services/paymentService';
+import { createOrder, updateOrderStatus } from '../services/orderService';
+import type { CustomerInfo, PaymentMethod } from '../types';
 
 export function Checkout() {
-    const { items, total } = useCart();
-    const [paymentMethod, setPaymentMethod] = useState<'card' | 'paypal' | 'bit'>('card');
-    const [isSuccess, setIsSuccess] = useState(false);
+    const navigate = useNavigate();
+    const { items, total, removeItem } = useCart();
+    const { setCurrentOrder } = useOrder();
+    const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
+    const [isProcessing, setIsProcessing] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
     const { language } = useLanguage();
     const t = translations[language].checkout;
 
-    if (items.length === 0 && !isSuccess) {
+    // Customer form state
+    const [customer, setCustomer] = useState<CustomerInfo>({
+        firstName: '',
+        lastName: '',
+        email: '',
+        phone: '',
+        address: '',
+        city: '',
+        zipCode: '',
+    });
+
+    const updateCustomer = (field: keyof CustomerInfo, value: string) => {
+        setCustomer(prev => ({ ...prev, [field]: value }));
+        setError(null);
+    };
+
+    // Validate before payment
+    const validateBeforePayment = (): boolean => {
+        const errors = validateCustomerInfo(customer);
+        if (errors.length > 0) {
+            setError(errors[0]);
+            return false;
+        }
+        return true;
+    };
+
+    // Handle successful payment
+    const handlePaymentSuccess = (paymentMethodUsed: PaymentMethod) => {
+        // Create order
+        const order = createOrder(items, customer, paymentMethodUsed, total);
+        updateOrderStatus(order.id, 'paid');
+        setCurrentOrder(order);
+
+        // Clear cart
+        items.forEach(item => removeItem(item.id));
+
+        // Navigate to success
+        navigate(`/order-success?order=${order.orderNumber}`);
+    };
+
+    // Demo payment for all methods
+    const handlePayment = async () => {
+        if (!validateBeforePayment()) return;
+
+        setIsProcessing(true);
+
+        // Simulate processing
+        await new Promise(resolve => setTimeout(resolve, 2000));
+
+        handlePaymentSuccess(paymentMethod);
+    };
+
+    if (items.length === 0) {
         return (
             <PageWrapper>
+                <SEOHead
+                    title={language === 'he' ? 'צ\'קאאוט' : 'Checkout'}
+                    description={t.empty}
+                />
                 <div className="min-h-screen flex flex-col items-center justify-center text-center p-6">
                     <h2 className="text-3xl font-bold mb-4">{t.empty}</h2>
                     <Link to="/products">
@@ -28,29 +94,12 @@ export function Checkout() {
         );
     }
 
-    if (isSuccess) {
-        return (
-            <PageWrapper>
-                <div className="min-h-screen flex flex-col items-center justify-center text-center p-6">
-                    <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        className="w-24 h-24 bg-green-100 text-green-500 rounded-full flex items-center justify-center mb-6"
-                    >
-                        <CheckCircle size={48} />
-                    </motion.div>
-                    <h1 className="text-4xl font-bold mb-4">{t.successTitle}</h1>
-                    <p className="text-xl text-gray-500 mb-8">{t.successDesc}</p>
-                    <Link to="/">
-                        <Button size="lg">{t.backHome}</Button>
-                    </Link>
-                </div>
-            </PageWrapper>
-        );
-    }
-
     return (
         <PageWrapper>
+            <SEOHead
+                title={language === 'he' ? 'צ\'קאאוט' : 'Checkout'}
+                description={language === 'he' ? 'השלם את ההזמנה שלך' : 'Complete your order'}
+            />
             <div className="min-h-screen pt-32 pb-20 container mx-auto px-6">
                 <h1 className="text-4xl font-bold mb-10 text-center">{t.title}</h1>
 
@@ -104,13 +153,55 @@ export function Checkout() {
                                 {t.personalDetails}
                             </h2>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <input type="text" placeholder={t.firstName} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
-                                <input type="text" placeholder={t.lastName} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
-                                <input type="email" placeholder={t.email} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0 md:col-span-2" />
-                                <input type="tel" placeholder={t.phone} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0 md:col-span-2" />
-                                <input type="text" placeholder={t.address} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0 md:col-span-2" />
-                                <input type="text" placeholder={t.city} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
-                                <input type="text" placeholder={t.zipCode} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
+                                <input
+                                    type="text"
+                                    placeholder={t.firstName}
+                                    value={customer.firstName}
+                                    onChange={(e) => updateCustomer('firstName', e.target.value)}
+                                    className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0"
+                                />
+                                <input
+                                    type="text"
+                                    placeholder={t.lastName}
+                                    value={customer.lastName}
+                                    onChange={(e) => updateCustomer('lastName', e.target.value)}
+                                    className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0"
+                                />
+                                <input
+                                    type="email"
+                                    placeholder={t.email}
+                                    value={customer.email}
+                                    onChange={(e) => updateCustomer('email', e.target.value)}
+                                    className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0 md:col-span-2"
+                                />
+                                <input
+                                    type="tel"
+                                    placeholder={t.phone}
+                                    value={customer.phone}
+                                    onChange={(e) => updateCustomer('phone', e.target.value)}
+                                    className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0 md:col-span-2"
+                                />
+                                <input
+                                    type="text"
+                                    placeholder={t.address}
+                                    value={customer.address}
+                                    onChange={(e) => updateCustomer('address', e.target.value)}
+                                    className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0 md:col-span-2"
+                                />
+                                <input
+                                    type="text"
+                                    placeholder={t.city}
+                                    value={customer.city}
+                                    onChange={(e) => updateCustomer('city', e.target.value)}
+                                    className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0"
+                                />
+                                <input
+                                    type="text"
+                                    placeholder={t.zipCode}
+                                    value={customer.zipCode}
+                                    onChange={(e) => updateCustomer('zipCode', e.target.value)}
+                                    className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0"
+                                />
                             </div>
                         </div>
 
@@ -126,65 +217,114 @@ export function Checkout() {
                                     className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${paymentMethod === 'card' ? 'border-black bg-black text-white' : 'border-gray-100 hover:border-gray-300'}`}
                                 >
                                     <CreditCard />
-                                    <span className="font-bold">{t.creditCard}</span>
+                                    <span className="font-bold text-sm">{t.creditCard}</span>
                                 </button>
                                 <button
                                     onClick={() => setPaymentMethod('bit')}
                                     className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${paymentMethod === 'bit' ? 'border-[#3DD4C5] bg-[#3DD4C5] text-white' : 'border-gray-100 hover:border-gray-300'}`}
                                 >
                                     <Smartphone />
-                                    <span className="font-bold">{t.bit}</span>
+                                    <span className="font-bold text-sm">{t.bit}</span>
                                 </button>
                                 <button
                                     onClick={() => setPaymentMethod('paypal')}
                                     className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${paymentMethod === 'paypal' ? 'border-[#0070BA] bg-[#0070BA] text-white' : 'border-gray-100 hover:border-gray-300'}`}
                                 >
                                     <Wallet />
-                                    <span className="font-bold">{t.paypal}</span>
+                                    <span className="font-bold text-sm">{t.paypal}</span>
                                 </button>
                             </div>
 
-                            {paymentMethod === 'card' && (
-                                <div className="space-y-4">
-                                    <div className="relative">
-                                        <CreditCard className="absolute top-4 right-4 text-gray-400" size={20} />
-                                        <input type="text" placeholder={t.cardNumber} className="w-full p-4 pr-12 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <input type="text" placeholder={t.expiry} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
-                                        <input type="text" placeholder={t.cvv} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
-                                    </div>
-                                    <input type="text" placeholder={t.cardHolder} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
-                                </div>
-                            )}
-
-                            {paymentMethod === 'bit' && (
-                                <div className="text-center p-8 bg-[#E8FAF8] rounded-xl border border-[#3DD4C5]/30">
-                                    <div className="w-32 h-32 mx-auto mb-4 bg-white rounded-xl flex items-center justify-center border-2 border-dashed border-[#3DD4C5]">
-                                        <div className="text-center">
-                                            <Smartphone className="mx-auto text-[#3DD4C5] mb-2" size={32} />
-                                            <span className="text-xs text-gray-500">QR Code</span>
+                            <AnimatePresence mode="wait">
+                                {paymentMethod === 'card' && (
+                                    <motion.div
+                                        key="card"
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -10 }}
+                                        className="space-y-4"
+                                    >
+                                        <div className="relative">
+                                            <CreditCard className="absolute top-4 right-4 text-gray-400" size={20} />
+                                            <input type="text" placeholder={t.cardNumber} className="w-full p-4 pr-12 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
                                         </div>
-                                    </div>
-                                    <p className="text-[#1a8a7d] font-medium mb-4">{t.bitRedirect}</p>
-                                    <input
-                                        type="tel"
-                                        placeholder={t.bitPhone}
-                                        className="w-full max-w-xs mx-auto p-4 bg-white rounded-xl border border-[#3DD4C5]/30 focus:border-[#3DD4C5] focus:ring-0 text-center"
-                                    />
-                                </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <input type="text" placeholder={t.expiry} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
+                                            <input type="text" placeholder={t.cvv} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
+                                        </div>
+                                        <input type="text" placeholder={t.cardHolder} className="w-full p-4 bg-gray-50 rounded-xl border-transparent focus:border-black focus:ring-0" />
+                                        <p className="text-xs text-center text-gray-400">
+                                            🔒 {language === 'he' ? 'Demo Mode - הזמנה לדוגמה' : 'Demo Mode - Sample Order'}
+                                        </p>
+                                    </motion.div>
+                                )}
+
+                                {paymentMethod === 'bit' && (
+                                    <motion.div
+                                        key="bit"
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -10 }}
+                                        className="text-center p-8 bg-[#E8FAF8] rounded-xl border border-[#3DD4C5]/30"
+                                    >
+                                        <div className="w-24 h-24 mx-auto mb-4 bg-white rounded-xl flex items-center justify-center shadow-lg">
+                                            <Smartphone className="text-[#3DD4C5]" size={40} />
+                                        </div>
+                                        <p className="text-[#1a8a7d] font-medium mb-2">{t.bitRedirect}</p>
+                                        <p className="text-xs text-gray-400">
+                                            {language === 'he' ? 'Demo Mode - לחץ על הכפתור להמשך' : 'Demo Mode - Click button to continue'}
+                                        </p>
+                                    </motion.div>
+                                )}
+
+                                {paymentMethod === 'paypal' && (
+                                    <motion.div
+                                        key="paypal"
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -10 }}
+                                        className="text-center p-8 bg-blue-50 rounded-xl border border-blue-100"
+                                    >
+                                        <div className="w-24 h-24 mx-auto mb-4 bg-white rounded-xl flex items-center justify-center shadow-lg">
+                                            <Wallet className="text-[#0070BA]" size={40} />
+                                        </div>
+                                        <p className="text-blue-800 font-medium mb-2">{t.paypalRedirect}</p>
+                                        <p className="text-xs text-gray-400">
+                                            {language === 'he' ? 'Demo Mode - לחץ על הכפתור להמשך' : 'Demo Mode - Click button to continue'}
+                                        </p>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
+                            {/* Error Message */}
+                            {error && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="mt-4 p-4 bg-red-50 text-red-600 rounded-xl text-center font-medium"
+                                >
+                                    {error}
+                                </motion.div>
                             )}
 
-                            {paymentMethod === 'paypal' && (
-                                <div className="text-center p-8 bg-blue-50 rounded-xl border border-blue-100 text-blue-800">
-                                    <p className="mb-4">{t.paypalRedirect}</p>
-                                    <Wallet className="mx-auto opacity-50" size={48} />
-                                </div>
-                            )}
-
-                            <Button size="lg" className="w-full mt-8 h-16 text-lg" onClick={() => setIsSuccess(true)}>
-                                <Lock size={18} className="ml-2" />
-                                {t.securePay} ₪{total}
+                            {/* Payment Button */}
+                            <Button
+                                size="lg"
+                                className="w-full mt-8 h-16 text-lg"
+                                onClick={handlePayment}
+                                disabled={isProcessing}
+                            >
+                                {isProcessing ? (
+                                    <>
+                                        <Loader2 className="ml-2 animate-spin" size={18} />
+                                        {language === 'he' ? 'מעבד תשלום...' : 'Processing...'}
+                                    </>
+                                ) : (
+                                    <>
+                                        <Lock size={18} className="ml-2" />
+                                        {t.securePay} ₪{total}
+                                    </>
+                                )}
                             </Button>
 
                             <div className="flex justify-center items-center gap-2 mt-4 text-xs text-gray-400">

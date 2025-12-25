@@ -1,8 +1,8 @@
-import { type ButtonHTMLAttributes, forwardRef } from 'react';
-import { motion, useSpring, useMotionValue } from 'framer-motion';
+import { forwardRef } from 'react';
+import { motion, useSpring, useMotionValue, type HTMLMotionProps } from 'framer-motion';
 import { cn } from '../../lib/utils';
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends HTMLMotionProps<'button'> {
     variant?: 'primary' | 'outline' | 'ghost' | 'glow' | 'white';
     size?: 'sm' | 'md' | 'lg';
     magnetic?: boolean;
@@ -50,31 +50,33 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             lg: 'px-12 py-6 text-lg font-bold'
         };
 
-        const content = (
-            <button
+        return (
+            <motion.button
                 ref={ref}
                 onMouseMove={handleMouseMove}
                 onMouseLeave={handleMouseLeave}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                initial={false}
+                animate={magnetic ? { x: dx.get(), y: dy.get() } : {}}
                 className={cn(
-                    'inline-flex items-center justify-center rounded-2xl transition-all active:scale-95 disabled:opacity-50',
+                    'relative inline-flex items-center justify-center rounded-2xl overflow-hidden transition-colors disabled:opacity-50',
                     variants[variant],
                     sizes[size],
                     className
                 )}
                 {...props}
             >
-                {children}
-            </button>
+                {/* Subtle shine effect on hover */}
+                <motion.div
+                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full"
+                    whileHover={{
+                        translateX: ['100%', '-100%'],
+                        transition: { duration: 0.6, ease: "easeInOut" }
+                    }}
+                />
+                <span className="relative z-10">{children as React.ReactNode}</span>
+            </motion.button>
         );
-
-        if (magnetic) {
-            return (
-                <motion.div style={{ x: dx, y: dy }}>
-                    {content}
-                </motion.div>
-            );
-        }
-
-        return content;
     }
 );

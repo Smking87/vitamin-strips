@@ -4,6 +4,7 @@ import { SEOHead } from '../components/seo/SEOHead';
 import { useLanguage } from '../context/LanguageContext';
 import { ArrowRight, Sparkles, Zap, Brain } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { translations } from '../translations';
 
 export function Blog() {
     const { language } = useLanguage();
@@ -14,32 +15,15 @@ export function Blog() {
         readMore: language === 'he' ? 'קרא עוד' : 'Read More',
     };
 
-    const posts = [
-        {
-            id: 1,
-            title: language === 'he' ? 'למה ספיגה בפה יעילה יותר?' : 'Why Oral Absorption is Superior?',
-            category: 'SCIENCE',
-            desc: language === 'he' ? 'ההבדל המדעי בין כדורים שעוברים בקיבה לבין סטריפים שמגיעים ישירות לדם.' : 'The scientific difference between pills passing through the stomach versus strips entering the bloodstream directly.',
-            color: 'bg-blue-500',
-            icon: Zap
-        },
-        {
-            id: 2,
-            title: language === 'he' ? 'נוטרופיקה: הדלק של המוח' : 'Nootropics: Fuel for the Brain',
-            category: 'INGREDIENTS',
-            desc: language === 'he' ? 'מהם נוטרופיים ואיך הם משפרים את הזיכרון והריכוז לטווח ארוך.' : 'What are nootropics and how do they improve long-term memory and focus.',
-            color: 'bg-purple-500',
-            icon: Brain
-        },
-        {
-            id: 3,
-            title: language === 'he' ? 'עתיד תוספי התזונה' : 'The Future of Supplements',
-            category: 'LIFESTYLE',
-            desc: language === 'he' ? 'איך טכנולוגיה ננו-מולקולרית משנה את הדרך שבה אנחנו צורכים ויטמינים.' : 'How nano-molecular technology is changing the way we consume vitamins.',
-            color: 'bg-green-500',
-            icon: Sparkles
-        }
-    ];
+    const posts = translations[language].blog.posts.map((post, i) => {
+        const icons = [Zap, Brain, Sparkles]; // Map icons by index or another logic if data grows
+        return {
+            ...post,
+            id: i + 1,
+            icon: icons[i % icons.length],
+            color: i === 0 ? 'bg-blue-500' : i === 1 ? 'bg-purple-500' : 'bg-green-500'
+        };
+    });
 
     return (
         <PageWrapper>
@@ -48,7 +32,7 @@ export function Blog() {
                 description={t.subtitle}
                 type="article"
             />
-            <div className="min-h-screen pt-24 pb-20 bg-background grain">
+            <div className="min-h-screen pt-24 pb-20 bg-background">
                 <div className="container mx-auto px-6">
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
@@ -75,9 +59,9 @@ export function Blog() {
                                     <div className="text-xs font-bold tracking-widest opacity-40 mb-3">{post.category}</div>
                                     <h2 className="text-2xl font-bold mb-4 leading-tight group-hover:text-blue-600 transition-colors">{post.title}</h2>
                                     <p className="text-gray-500 mb-6 leading-relaxed text-sm h-16 line-clamp-3">
-                                        {post.desc}
+                                        {post.excerpt}
                                     </p>
-                                    <Link to="#" className="inline-flex items-center text-sm font-bold uppercase tracking-wide group-hover:gap-2 transition-all">
+                                    <Link to={`/blog/${post.id}`} className="inline-flex items-center text-sm font-bold uppercase tracking-wide group-hover:gap-2 transition-all">
                                         {t.readMore} <ArrowRight size={14} className="ml-1 rtl:rotate-180" />
                                     </Link>
                                 </div>

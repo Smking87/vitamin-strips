@@ -27,14 +27,14 @@ export function CartDrawer() {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={closeCart}
-                        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60]"
+                        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-60"
                     />
                     <motion.div
                         initial={{ x: '-100%' }}
                         animate={{ x: 0 }}
                         exit={{ x: '-100%' }}
                         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                        className="fixed top-0 left-0 bottom-0 w-full max-w-md bg-surface border-r border-white/10 z-[70] flex flex-col shadow-2xl"
+                        className="fixed top-0 left-0 bottom-0 w-full max-w-md bg-surface border-r border-white/10 z-70 flex flex-col shadow-2xl"
                     >
                         <div className="p-6 border-b border-white/5 flex items-center justify-between bg-surface/95 backdrop-blur-xl">
                             <div className="flex items-center gap-2">
@@ -71,7 +71,7 @@ export function CartDrawer() {
                                     >
                                         <div className={cn("w-20 h-20 rounded-xl flex items-center justify-center shrink-0", item.color || "bg-gray-800")}>
                                             {item.image ? (
-                                                <img src={item.image} alt={item.name} className="w-full h-full object-cover rounded-xl" />
+                                                <img src={item.image} alt={item.name} className="w-full h-full object-contain rounded-xl p-1" />
                                             ) : (
                                                 <span className="text-2xl font-bold text-white/50">{item.name[0]}</span>
                                             )}

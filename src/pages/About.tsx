@@ -15,7 +15,7 @@ export function About() {
             <div className="min-h-screen bg-background text-white pt-10">
                 {/* Hero Section */}
                 <section className="relative py-20 px-6 overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-b from-purple-900/20 to-background opacity-50" />
+                    <div className="absolute inset-0 bg-linear-to-b from-purple-900/20 to-background opacity-50" />
                     <div className="container mx-auto relative z-10 text-center">
                         <motion.h1
                             initial={{ opacity: 0, y: 30 }}
@@ -70,6 +70,22 @@ export function About() {
                             })}
                         </div>
                     </div>
+                    {/* Vision Section */}
+                    <section className="py-24 border-t border-white/5">
+                        <div className="container mx-auto px-6 text-center">
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.95 }}
+                                whileInView={{ opacity: 1, scale: 1 }}
+                                viewport={{ once: true }}
+                                className="max-w-4xl mx-auto p-12 rounded-[40px] bg-linear-to-br from-primary/10 to-transparent border border-white/10"
+                            >
+                                <h2 className="text-4xl font-black mb-8">{t.vision.title}</h2>
+                                <p className="text-2xl text-gray-300 leading-relaxed font-medium">
+                                    "{t.vision.text}"
+                                </p>
+                            </motion.div>
+                        </div>
+                    </section>
                 </section>
             </div>
         </PageWrapper>

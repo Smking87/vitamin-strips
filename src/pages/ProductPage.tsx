@@ -80,7 +80,7 @@ export function ProductPage() {
                 description={productTranslations.desc}
                 type="product"
             />
-            <div className="min-h-screen pt-20 bg-background grain">
+            <div className="min-h-screen pt-20 bg-background">
                 {/* Hero Section */}
                 <section className="relative overflow-hidden pb-12 lg:pb-20">
                     <div className={cn("absolute top-0 right-0 w-[600px] h-[600px] blur-[150px] opacity-20 rounded-full bg-linear-to-b", metadata.gradient)}></div>
@@ -118,7 +118,13 @@ export function ProductPage() {
                             </div>
 
                             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                                <Button size="lg" variant="glow" className="w-full sm:w-auto min-w-[200px] btn-premium" magnetic onClick={() => addItem({ id: productTranslations.name, name: productTranslations.name, price: metadata.price })}>
+                                <Button size="lg" variant="glow" className="w-full sm:w-auto min-w-[200px] btn-premium" magnetic onClick={() => addItem({
+                                    id: productId,
+                                    name: productTranslations.name,
+                                    price: metadata.price,
+                                    image: `/${productId}-logo.png`,
+                                    color: metadata.color
+                                })}>
                                     {t.addToCart}
                                 </Button>
                                 <Button size="lg" variant="outline" className="w-full sm:w-auto glass" magnetic>

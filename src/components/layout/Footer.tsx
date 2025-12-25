@@ -45,6 +45,7 @@ export function Footer() {
                             <li><Link to="/about" className="text-gray-400 hover:text-white transition-colors text-sm">הסיפור שלנו</Link></li>
                             <li><Link to="/science" className="text-gray-400 hover:text-white transition-colors text-sm">המדע</Link></li>
                             <li><Link to="/blog" className="text-gray-400 hover:text-white transition-colors text-sm">בלוג</Link></li>
+                            <li><Link to="/faq" className="text-gray-400 hover:text-white transition-colors text-sm">שאלות נפוצות</Link></li>
                             <li><Link to="/contact" className="text-gray-400 hover:text-white transition-colors text-sm">צור קשר</Link></li>
                         </ul>
                     </div>
@@ -68,9 +69,9 @@ export function Footer() {
                 <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-right">
                     <p className="text-gray-500 text-sm">© 2025 MRD Innovations. כל הזכויות שמורות.</p>
                     <div className="flex gap-6">
-                        <Link to="#" className="text-gray-500 hover:text-white transition-colors text-xs">מדיניות פרטיות</Link>
-                        <Link to="#" className="text-gray-500 hover:text-white transition-colors text-xs">תנאי שימוש</Link>
-                        <Link to="#" className="text-gray-500 hover:text-white transition-colors text-xs">נגישות</Link>
+                        <Link to="/terms" className="text-gray-500 hover:text-white transition-colors text-xs">מדיניות פרטיות</Link>
+                        <Link to="/terms" className="text-gray-500 hover:text-white transition-colors text-xs">תנאי שימוש</Link>
+                        <Link to="/faq" className="text-gray-500 hover:text-white transition-colors text-xs">שאלות נפוצות</Link>
                         <p className="text-gray-600 text-xs text-left" dir="ltr">Made with Love</p>
                     </div>
                 </div>
